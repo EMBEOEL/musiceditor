@@ -2,6 +2,7 @@
   "name": "musiceditor",
   "private": true,
   "version": "0.1.0",
+  "license": "UNLICENSED",
   "type": "module",
   "main": "electron/main.cjs",
   "description": "Lokaler Audio-Editor und Konverter",
@@ -14,7 +15,7 @@
     "build": "tsc -b && vite build",
     "predesktop:dev": "node scripts/copy-ffmpeg-core.mjs",
     "desktop:dev": "node scripts/desktop-dev.mjs",
-    "desktop:build": "npm run build && electron-builder --linux AppImage",
+    "desktop:build": "npm run build && electron-builder --linux deb",
     "desktop:smoke": "npm run build && electron scripts/desktop-smoke.cjs",
     "check:desktop": "node --check electron/main.cjs && node --check electron/local-server.cjs && node --check scripts/desktop-dev.mjs && node --check scripts/desktop-smoke.cjs",
     "typecheck": "tsc -b --pretty false",
@@ -38,7 +39,7 @@
     "linux": {
       "target": [
         {
-          "target": "AppImage",
+          "target": "deb",
           "arch": [
             "x64"
           ]
@@ -50,8 +51,23 @@
       "maintainer": "EMBEOEL",
       "synopsis": "Lokaler Audio-Editor und Konverter"
     },
-    "appImage": {
-      "artifactName": "Musiceditor-${version}-${arch}.${ext}"
+    "deb": {
+      "artifactName": "Musiceditor-${version}-${arch}.${ext}",
+      "packageName": "musiceditor",
+      "compression": "gz",
+      "depends": [
+        "libgtk-3-0 | libgtk-3-0t64",
+        "libnotify4",
+        "libnss3",
+        "libxss1",
+        "libxtst6",
+        "xdg-utils",
+        "libatspi2.0-0 | libatspi2.0-0t64",
+        "libuuid1",
+        "libsecret-1-0",
+        "libasound2 | libasound2t64",
+        "libgbm1"
+      ]
     }
   },
   "dependencies": {

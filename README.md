@@ -14,39 +14,47 @@ Eine clientseitige Web-App zum Laden, Schneiden, Anpassen und Konvertieren von A
 
 Die maximale Dateigröße beträgt 250 MB. Für die Verarbeitung wird eine aktuelle Laufzeit mit WebAssembly- und Web-Worker-Unterstützung benötigt.
 
-## Web-Entwicklung
+## Installation unter Debian oder Ubuntu
+
+Die Desktop-Version ist für **64-Bit-Debian und Ubuntu (x86_64)** als installierbares `deb`-Paket konfiguriert.
+
+1. Lade die Datei mit der Endung `.deb` herunter.
+2. Öffne sie per Doppelklick und bestätige die Installation. Alternativ geht im Terminal:
+   ```bash
+   sudo apt install ./Musiceditor-0.1.0-amd64.deb
+   ```
+3. Starte **Musiceditor** über das Anwendungsmenü.
+
+Die benötigten Systembibliotheken werden bei der Installation über `apt` aufgelöst. Zum Entfernen dient `sudo apt remove musiceditor`.
+
+### Fertige Datei über GitHub erstellen
+
+Der Workflow **Build Debian package** unter **Actions** kann manuell gestartet werden. Nach einem erfolgreichen Lauf liegt die `.deb`-Datei im Artifact **musiceditor-deb** zum Download bereit. GitHub bewahrt dieses Artifact 14 Tage auf.
+
+### Datei lokal erstellen
 
 ```bash
 npm install
+npm run desktop:build
+```
+
+Die Datei wird im Ordner `release` erzeugt und nicht ins Repository committed.
+
+## Entwicklung
+
+### Web
+
+```bash
 npm run dev
 ```
 
-Die Skripte `predev` und `prebuild` kopieren die FFmpeg-Core-Dateien aus der installierten Abhängigkeit nach `public/ffmpeg`. Dadurch werden zur Laufzeit keine CDN-Anfragen benötigt.
-
-## Linux-Desktop-App
-
-Die Desktop-Version ist für Linux x86_64 konfiguriert.
-
-### Entwicklungsmodus
+### Electron-Desktop
 
 ```bash
 npm run desktop:dev
 ```
 
-Das Skript startet Vite und Electron. Beide Prozesse binden ausschließlich an `127.0.0.1`.
-
-### AppImage erstellen
-
-```bash
-npm run desktop:build
-```
-
-Das AppImage wird im Ordner `release` erzeugt und nicht ins Repository committed. Unter Linux kann es anschließend direkt gestartet werden:
-
-```bash
-chmod +x release/Musiceditor-0.1.0-x86_64.AppImage
-./release/Musiceditor-0.1.0-x86_64.AppImage
-```
+Die Skripte `predev`, `predesktop:dev` und `prebuild` kopieren die FFmpeg-Core-Dateien aus der installierten Abhängigkeit nach `public/ffmpeg`. Dadurch werden zur Laufzeit keine CDN-Anfragen benötigt. Vite und Electron binden dabei ausschließlich an `127.0.0.1`.
 
 Für die produktive Desktop-Ausgabe startet Electron einen temporären HTTP-Server ausschließlich auf `127.0.0.1` mit einem zufälligen freien Port. Der Server ist nicht aus dem Netzwerk erreichbar und wird beim Beenden der App geschlossen.
 
