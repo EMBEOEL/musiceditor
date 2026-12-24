@@ -36,6 +36,9 @@ describe("local desktop server", () => {
       expect(page.headers.get("content-security-policy")).toContain(
         "default-src 'self'",
       );
+      expect(page.headers.get("content-security-policy")).toContain(
+        "connect-src 'self' blob: data: https://api.github.com",
+      );
       expect(page.headers.get("x-content-type-options")).toBe("nosniff");
       expect(await page.text()).toContain("Musiceditor");
 

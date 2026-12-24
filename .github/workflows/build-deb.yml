@@ -2,13 +2,27 @@ name: Build Debian package
 
 on:
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Zusätzlich als dauerhaftes GitHub Release veröffentlichen"
+        required: false
+        type: boolean
+        default: false
+      release_tag:
+        description: "Release-Tag, z. B. v0.2.0 (leer = aktuelle Paketversion)"
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   build-deb:
     runs-on: ubuntu-latest
+    outputs:
+      package_version: ${{ steps.package_version.outputs.version }}
     steps:
       - name: Repository auschecken
         uses: actions/checkout@v4
@@ -17,6 +31,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Paketversion lesen
+        id: package_version
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
       - name: Abhängigkeiten installieren
         run: npm ci
       - name: Desktop-Syntax prüfen
@@ -34,3 +51,36 @@ jobs:
           path: release/*.deb
           if-no-files-found: error
           retention-days: 14
+
+  publish-release:
+    if: inputs.publish_release
+    needs: build-deb
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: DEB-Artefakt herunterladen
+        uses: actions/download-artifact@v4
+        with:
+          name: musiceditor-deb
+          path: release
+      - name: GitHub Release erstellen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          PACKAGE_VERSION: ${{ needs.build-deb.outputs.package_version }}
+        run: |
+          tag="$RELEASE_TAG"
+          if [ -z "$tag" ]; then
+            tag="v$PACKAGE_VERSION"
+          fi
+          if [ "$tag" != "v$PACKAGE_VERSION" ]; then
+            echo "Der Tag muss v$PACKAGE_VERSION sein, damit App und Release zusammenpassen."
+            exit 1
+          fi
+          gh release create "$tag" release/*.deb \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Musiceditor $tag" \
+            --generate-notes
