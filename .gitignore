@@ -1,0 +1,7 @@
+node_modules/
+dist/
+coverage/
+public/ffmpeg/
+*.local
+*.tsbuildinfo
+.DS_Store
