@@ -1,5 +1,582 @@
+import {
+  AlertCircle,
+  AudioLines,
+  CheckCircle2,
+  Clock3,
+  Download,
+  FileAudio,
+  LoaderCircle,
+  Scissors,
+  ShieldCheck,
+  SlidersHorizontal,
+  Sparkles,
+  Volume2,
+  X,
+} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { UploadZone } from "./components/UploadZone";
+import { Waveform } from "./components/Waveform";
+import {
+  clamp,
+  formatBytes,
+  formatTime,
+  getOutputFormat,
+  OUTPUT_FORMATS,
+  validateAudioFile,
+  validateAudioSettings,
+} from "./lib/audio";
+import type { AudioSettings, OutputFormat } from "./lib/audio";
+import { convertAudio, probeAudioDuration } from "./lib/ffmpeg";
+import type { ConversionResult } from "./lib/ffmpeg";
+
+type EditorStatus = "idle" | "analyzing" | "ready" | "processing";
+
 function App() {
-  return <main>Musiceditor</main>;
+  const [file, setFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [duration, setDuration] = useState(0);
+  const [start, setStart] = useState(0);
+  const [end, setEnd] = useState(0);
+  const [volume, setVolume] = useState(100);
+  const [fadeIn, setFadeIn] = useState(0);
+  const [fadeOut, setFadeOut] = useState(0);
+  const [format, setFormat] = useState<OutputFormat>("mp3");
+  const [bitrate, setBitrate] = useState(192);
+  const [status, setStatus] = useState<EditorStatus>("idle");
+  const [progress, setProgress] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<ConversionResult | null>(null);
+  const [resultUrl, setResultUrl] = useState<string | null>(null);
+  const loadSequence = useRef(0);
+
+  const selectedFormat = getOutputFormat(format);
+  const selectionDuration = Math.max(0, end - start);
+  const isBusy = status === "analyzing" || status === "processing";
+  const step = duration >= 1 ? 0.1 : 0.01;
+  const settings: AudioSettings = {
+    start,
+    end,
+    volume,
+    fadeIn,
+    fadeOut,
+    format,
+    bitrate,
+  };
+  const settingsError =
+    file && duration > 0 ? validateAudioSettings(settings) : null;
+
+  useEffect(() => {
+    if (!file) {
+      setPreviewUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+
+  useEffect(() => {
+    if (!result) {
+      setResultUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(result.blob);
+    setResultUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [result]);
+
+  useEffect(() => {
+    setResult(null);
+    setProgress(0);
+  }, [start, end, volume, fadeIn, fadeOut, format, bitrate]);
+
+  async function openFile(selectedFile: File) {
+    const validationError = validateAudioFile(selectedFile);
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+
+    const sequence = ++loadSequence.current;
+    setFile(selectedFile);
+    setDuration(0);
+    setStart(0);
+    setEnd(0);
+    setVolume(100);
+    setFadeIn(0);
+    setFadeOut(0);
+    setResult(null);
+    setProgress(0);
+    setError(null);
+    setStatus("analyzing");
+
+    try {
+      const nextDuration = await probeAudioDuration(selectedFile);
+      if (sequence !== loadSequence.current) {
+        return;
+      }
+      setDuration(nextDuration);
+      setEnd(nextDuration);
+      setStatus("ready");
+    } catch {
+      if (sequence !== loadSequence.current) {
+        return;
+      }
+      setStatus("ready");
+      setError(
+        "Die Audiodatei konnte nicht gelesen werden. Prüfe das Format oder versuche eine andere Datei.",
+      );
+    }
+  }
+
+  function resetFile() {
+    if (isBusy) {
+      return;
+    }
+    loadSequence.current += 1;
+    setFile(null);
+    setDuration(0);
+    setStart(0);
+    setEnd(0);
+    setVolume(100);
+    setFadeIn(0);
+    setFadeOut(0);
+    setResult(null);
+    setProgress(0);
+    setError(null);
+    setStatus("idle");
+  }
+
+  function changeFormat(nextFormat: OutputFormat) {
+    setFormat(nextFormat);
+    setBitrate(getOutputFormat(nextFormat).defaultBitrate);
+  }
+
+  async function handleConvert() {
+    if (!file || status !== "ready") {
+      return;
+    }
+    const validationError = validateAudioSettings(settings);
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+
+    setStatus("processing");
+    setError(null);
+    setResult(null);
+    setProgress(2);
+    try {
+      const converted = await convertAudio(file, settings, setProgress);
+      setResult(converted);
+      setStatus("ready");
+    } catch {
+      setStatus("ready");
+      setProgress(0);
+      setError(
+        "Die Konvertierung ist fehlgeschlagen. Prüfe die Einstellungen und das Ausgangsformat, oder versuche es mit einer aktuellen Browser-Version.",
+      );
+    }
+  }
+
+  return (
+    <div className="app-shell">
+      <header className="site-header">
+        <div className="header-inner">
+          <a className="brand" href="#" aria-label="Musiceditor Startseite">
+            <span className="brand-icon">
+              <AudioLines size={23} />
+            </span>
+            <span>musiceditor</span>
+          </a>
+          <span className="privacy-badge">
+            <ShieldCheck size={15} />
+            100 % lokal im Browser
+          </span>
+        </div>
+      </header>
+
+      <main className={`main-content${file ? " has-file" : ""}`}>
+        <section className="hero">
+          <div className="eyebrow">
+            <Sparkles size={14} />
+            DEIN AUDIO. DEIN WORKFLOW.
+          </div>
+          <h1>
+            Schneiden. Anpassen.
+            <span>Konvertieren.</span>
+          </h1>
+          <p>
+            Dein schneller Audio-Editor für den Browser – ohne Upload,
+            ohne Registrierung, ohne Umwege.
+          </p>
+        </section>
+
+        {!file ? (
+          <section className="upload-section" aria-label="Audiodatei laden">
+            <UploadZone onFile={openFile} />
+            {error && (
+              <div className="message error-message" role="alert">
+                <AlertCircle size={19} />
+                <span>{error}</span>
+              </div>
+            )}
+            <div className="feature-row">
+              <div>
+                <ShieldCheck size={18} />
+                <span>
+                  <strong>Privat by Design</strong>
+                  Dateien verlassen dein Gerät nicht
+                </span>
+              </div>
+              <div>
+                <SlidersHorizontal size={18} />
+                <span>
+                  <strong>Fünf Formate</strong>
+                  MP3, WAV, FLAC, OGG und M4A
+                </span>
+              </div>
+              <div>
+                <Scissors size={18} />
+                <span>
+                  <strong>Präzise Bearbeitung</strong>
+                  Trim, Volume und Fades
+                </span>
+              </div>
+            </div>
+          </section>
+        ) : (
+          <section className="editor" aria-label="Audio-Editor">
+            <div className="file-bar">
+              <span className="file-icon">
+                <FileAudio size={23} />
+              </span>
+              <div className="file-details">
+                <strong title={file.name}>{file.name}</strong>
+                <span>
+                  {formatBytes(file.size)}
+                  <i />
+                  <Clock3 size={13} />
+                  {status === "analyzing"
+                    ? "Wird analysiert …"
+                    : formatTime(duration)}
+                </span>
+              </div>
+              <button
+                type="button"
+                className="icon-button"
+                onClick={resetFile}
+                disabled={isBusy}
+                aria-label="Datei entfernen"
+                title="Datei entfernen"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            {status === "analyzing" && (
+              <div className="message info-message" role="status">
+                <LoaderCircle className="spin" size={19} />
+                <span>
+                  Audio-Engine wird geladen und die Datei wird analysiert …
+                </span>
+              </div>
+            )}
+
+            {error && (
+              <div className="message error-message" role="alert">
+                <AlertCircle size={19} />
+                <span>{error}</span>
+              </div>
+            )}
+
+            <Waveform
+              file={file}
+              duration={duration}
+              start={start}
+              end={end}
+            />
+
+            {previewUrl && (
+              <div className="preview-row">
+                <span>Original-Vorschau</span>
+                <audio controls preload="metadata" src={previewUrl}>
+                  Dein Browser unterstützt keine Audio-Wiedergabe.
+                </audio>
+              </div>
+            )}
+
+            <div className="controls-grid">
+              <section className="control-panel edit-panel">
+                <div className="panel-heading">
+                  <span className="step-number">01</span>
+                  <div>
+                    <h2>Schneiden & anpassen</h2>
+                    <p>Bearbeite den ausgewählten Ausschnitt.</p>
+                  </div>
+                  <Scissors size={20} />
+                </div>
+
+                <fieldset disabled={status !== "ready" || duration <= 0}>
+                  <div className="field-group">
+                    <label>Ausschnitt</label>
+                    <div className="field-grid">
+                      <label className="input-field">
+                        <span>Start (Sekunden)</span>
+                        <input
+                          type="number"
+                          min="0"
+                          max={Math.max(0, end - step)}
+                          step={step}
+                          value={Number(start.toFixed(2))}
+                          onChange={(event) =>
+                            setStart(
+                              clamp(
+                                event.target.valueAsNumber,
+                                0,
+                                Math.max(0, end - step),
+                              ),
+                            )
+                          }
+                        />
+                      </label>
+                      <label className="input-field">
+                        <span>Ende (Sekunden)</span>
+                        <input
+                          type="number"
+                          min={start + step}
+                          max={duration}
+                          step={step}
+                          value={Number(end.toFixed(2))}
+                          onChange={(event) =>
+                            setEnd(
+                              clamp(
+                                event.target.valueAsNumber,
+                                start + step,
+                                duration,
+                              ),
+                            )
+                          }
+                        />
+                      </label>
+                    </div>
+                    <div className="field-hint">
+                      Ausgewählte Länge: <strong>{formatTime(selectionDuration)}</strong>
+                    </div>
+                  </div>
+
+                  <div className="field-group volume-group">
+                    <div className="label-row">
+                      <label htmlFor="volume">
+                        <Volume2 size={16} /> Lautstärke
+                      </label>
+                      <output htmlFor="volume">{volume} %</output>
+                    </div>
+                    <input
+                      id="volume"
+                      type="range"
+                      min="0"
+                      max="200"
+                      step="1"
+                      value={volume}
+                      onChange={(event) => setVolume(event.target.valueAsNumber)}
+                    />
+                    <div className="range-labels">
+                      <span>0 %</span>
+                      <span>100 %</span>
+                      <span>200 %</span>
+                    </div>
+                  </div>
+
+                  <div className="field-group">
+                    <label>Fade-Effekte</label>
+                    <div className="field-grid">
+                      <label className="input-field">
+                        <span>Fade-in (Sekunden)</span>
+                        <input
+                          type="number"
+                          min="0"
+                          max={selectionDuration}
+                          step={step}
+                          value={Number(fadeIn.toFixed(2))}
+                          onChange={(event) =>
+                            setFadeIn(
+                              clamp(
+                                event.target.valueAsNumber,
+                                0,
+                                selectionDuration,
+                              ),
+                            )
+                          }
+                        />
+                      </label>
+                      <label className="input-field">
+                        <span>Fade-out (Sekunden)</span>
+                        <input
+                          type="number"
+                          min="0"
+                          max={selectionDuration}
+                          step={step}
+                          value={Number(fadeOut.toFixed(2))}
+                          onChange={(event) =>
+                            setFadeOut(
+                              clamp(
+                                event.target.valueAsNumber,
+                                0,
+                                selectionDuration,
+                              ),
+                            )
+                          }
+                        />
+                      </label>
+                    </div>
+                  </div>
+                </fieldset>
+              </section>
+
+              <section className="control-panel export-panel">
+                <div className="panel-heading">
+                  <span className="step-number">02</span>
+                  <div>
+                    <h2>Exportieren</h2>
+                    <p>Wähle dein Zielformat.</p>
+                  </div>
+                  <SlidersHorizontal size={20} />
+                </div>
+
+                <fieldset disabled={isBusy || duration <= 0}>
+                  <div className="field-group">
+                    <label>Ausgabeformat</label>
+                    <div className="format-grid">
+                      {OUTPUT_FORMATS.map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          className={`format-button${format === item.id ? " is-active" : ""}`}
+                          onClick={() => changeFormat(item.id)}
+                          aria-pressed={format === item.id}
+                        >
+                          <strong>{item.label}</strong>
+                          <span>{item.description}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {selectedFormat.bitrates.length > 0 && (
+                    <label className="input-field bitrate-field">
+                      <span>Audio-Bitrate</span>
+                      <select
+                        value={bitrate}
+                        onChange={(event) =>
+                          setBitrate(Number(event.target.value))
+                        }
+                      >
+                        {selectedFormat.bitrates.map((value) => (
+                          <option key={value} value={value}>
+                            {value} kbit/s
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+
+                  <div className="export-summary">
+                    <div>
+                      <span>Dateiname</span>
+                      <strong title={file.name}>
+                        {file.name.replace(/\.[^.]+$/, "")}.{format}
+                      </strong>
+                    </div>
+                    <div>
+                      <span>Länge</span>
+                      <strong>{formatTime(selectionDuration)}</strong>
+                    </div>
+                    <div>
+                      <span>Qualität</span>
+                      <strong>
+                        {selectedFormat.bitrates.length > 0
+                          ? `${bitrate} kbit/s`
+                          : selectedFormat.description}
+                      </strong>
+                    </div>
+                  </div>
+
+                  {settingsError && (
+                    <p className="settings-error">{settingsError}</p>
+                  )}
+
+                  <button
+                    type="button"
+                    className="primary-button convert-button"
+                    onClick={handleConvert}
+                    disabled={
+                      status !== "ready" || duration <= 0 || !!settingsError
+                    }
+                  >
+                    {status === "processing" ? (
+                      <LoaderCircle className="spin" size={19} />
+                    ) : (
+                      <AudioLines size={19} />
+                    )}
+                    {status === "processing"
+                      ? "Wird konvertiert …"
+                      : "Audio konvertieren"}
+                  </button>
+
+                  {status === "processing" && (
+                    <div className="progress-group" role="status">
+                      <div
+                        className="progress-track"
+                        role="progressbar"
+                        aria-label="Konvertierungsfortschritt"
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={Math.round(progress)}
+                      >
+                        <span style={{ width: `${progress}%` }} />
+                      </div>
+                      <span>{Math.round(progress)} %</span>
+                    </div>
+                  )}
+
+                  {result && resultUrl && (
+                    <div className="result-card" role="status">
+                      <CheckCircle2 size={23} />
+                      <div>
+                        <strong>Dein Audio ist bereit</strong>
+                        <span>
+                          {result.fileName} · {formatBytes(result.blob.size)}
+                        </span>
+                      </div>
+                      <a
+                        className="download-button"
+                        href={resultUrl}
+                        download={result.fileName}
+                        aria-label={`${result.fileName} herunterladen`}
+                        title="Herunterladen"
+                      >
+                        <Download size={20} />
+                      </a>
+                    </div>
+                  )}
+                </fieldset>
+              </section>
+            </div>
+          </section>
+        )}
+      </main>
+
+      <footer className="site-footer">
+        <div className="footer-inner">
+          <span>
+            <ShieldCheck size={15} /> Keine Cloud. Keine Uploads. Nur dein Browser.
+          </span>
+          <span>Powered by FFmpeg & WebAssembly</span>
+        </div>
+      </footer>
+    </div>
+  );
 }
 
 export default App;
