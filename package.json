@@ -3,14 +3,56 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "main": "electron/main.cjs",
+  "description": "Lokaler Audio-Editor und Konverter",
+  "author": "EMBEOEL",
+  "desktopName": "musiceditor.desktop",
   "scripts": {
     "predev": "node scripts/copy-ffmpeg-core.mjs",
     "dev": "vite",
     "prebuild": "node scripts/copy-ffmpeg-core.mjs",
     "build": "tsc -b && vite build",
+    "predesktop:dev": "node scripts/copy-ffmpeg-core.mjs",
+    "desktop:dev": "node scripts/desktop-dev.mjs",
+    "desktop:build": "npm run build && electron-builder --linux AppImage",
+    "desktop:smoke": "npm run build && electron scripts/desktop-smoke.cjs",
+    "check:desktop": "node --check electron/main.cjs && node --check electron/local-server.cjs && node --check scripts/desktop-dev.mjs && node --check scripts/desktop-smoke.cjs",
     "typecheck": "tsc -b --pretty false",
     "test": "vitest run",
     "preview": "vite preview"
+  },
+  "build": {
+    "appId": "app.musiceditor.desktop",
+    "productName": "Musiceditor",
+    "executableName": "musiceditor",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json",
+      "!node_modules/**/*"
+    ],
+    "npmRebuild": false,
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "AudioVideo;Audio;AudioVideoEditing;",
+      "icon": "electron/icon.png",
+      "syncDesktopName": true,
+      "maintainer": "EMBEOEL",
+      "synopsis": "Lokaler Audio-Editor und Konverter"
+    },
+    "appImage": {
+      "artifactName": "Musiceditor-${version}-${arch}.${ext}"
+    }
   },
   "dependencies": {
     "@ffmpeg/core": "^0.12.10",
@@ -24,8 +66,18 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^4.3.4",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "typescript": "~5.7.2",
     "vite": "^6.1.0",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "tar": "8.2.0",
+    "app-builder-lib": {
+      "minimatch@^10.2.5": "11.0.22",
+      "semver@~7.7.3": "7.8.6",
+      "@electron/universal": "3.0.6"
+    }
   }
 }
