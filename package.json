@@ -15,7 +15,7 @@
     "build": "tsc -b && vite build",
     "predesktop:dev": "node scripts/copy-ffmpeg-core.mjs",
     "desktop:dev": "node scripts/desktop-dev.mjs",
-    "desktop:build": "npm run build && electron-builder --linux deb",
+    "desktop:build": "npm run build && electron-builder --linux deb --publish never",
     "desktop:smoke": "npm run build && electron scripts/desktop-smoke.cjs",
     "check:desktop": "node --check electron/main.cjs && node --check electron/local-server.cjs && node --check scripts/desktop-dev.mjs && node --check scripts/desktop-smoke.cjs",
     "typecheck": "tsc -b --pretty false",
