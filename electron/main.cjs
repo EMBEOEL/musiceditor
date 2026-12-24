@@ -1,5 +1,6 @@
-const { app, BrowserWindow, dialog } = require("electron");
+const { app, BrowserWindow, dialog, shell } = require("electron");
 const path = require("node:path");
+const { isAllowedReleaseUrl } = require("./external-links.cjs");
 const { startLocalServer } = require("./local-server.cjs");
 
 let localServer;
@@ -35,7 +36,17 @@ function createWindow(url) {
     }
     item.setSavePath(result.filePath);
   });
-  window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  window.webContents.setWindowOpenHandler(({ url }) => {
+    if (isAllowedReleaseUrl(url)) {
+      shell.openExternal(url).catch(() => {
+        dialog.showErrorBox(
+          "Musiceditor",
+          "Die Release-Seite konnte nicht geöffnet werden.",
+        );
+      });
+    }
+    return { action: "deny" };
+  });
   window.webContents.on("will-navigate", (event, targetUrl) => {
     if (new URL(targetUrl).origin !== allowedOrigin) {
       event.preventDefault();

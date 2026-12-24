@@ -11,6 +11,7 @@ Eine clientseitige Web-App zum Laden, Schneiden, Anpassen und Konvertieren von A
 - Fade-in und Fade-out setzen
 - Original-Vorschau und Wellenform, sofern die Wiedergabe-Engine das Format dekodieren kann
 - Lokaler Download der bearbeiteten Datei
+- Update-Prüfung über GitHub Releases mit direktem Download-Link
 
 Die maximale Dateigröße beträgt 250 MB. Für die Verarbeitung wird eine aktuelle Laufzeit mit WebAssembly- und Web-Worker-Unterstützung benötigt.
 
@@ -27,9 +28,19 @@ Die Desktop-Version ist für **64-Bit-Debian und Ubuntu (x86_64)** als installie
 
 Die benötigten Systembibliotheken werden bei der Installation über `apt` aufgelöst. Zum Entfernen dient `sudo apt remove musiceditor`.
 
+### Updates suchen
+
+Klicke in der App oben auf **Update suchen**. Bei einer neuen Version erscheint ein Hinweis mit **Download öffnen**. Der Button öffnet die jeweilige GitHub-Release-Seite; die neue `.deb`-Datei wird anschließend wie oben beschrieben installiert.
+
 ### Fertige Datei über GitHub erstellen
 
 Der Workflow **Build Debian package** unter **Actions** kann manuell gestartet werden. Nach einem erfolgreichen Lauf liegt die `.deb`-Datei im Artifact **musiceditor-deb** zum Download bereit. GitHub bewahrt dieses Artifact 14 Tage auf.
+
+### Dauerhaftes Release veröffentlichen
+
+Für eine neue Version wird zuerst die `version` in `package.json` erhöht und diese Änderung gemergt. Danach wird derselbe Workflow manuell gestartet und **publish_release** aktiviert. Als `release_tag` wird beispielsweise `v0.2.0` eingetragen; das Feld darf auch leer bleiben, dann wird die aktuelle Paketversion mit einem führenden `v` verwendet. Der Tag muss zur Paketversion passen.
+
+Nur mit aktiviertem **publish_release** erstellt ein zweiter Job ein dauerhaftes GitHub Release mit der `.deb`-Datei. Der normale Build veröffentlicht weiterhin nichts.
 
 ### Datei lokal erstellen
 

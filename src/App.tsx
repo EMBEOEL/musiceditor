@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { UpdateControl } from "./components/UpdateControl";
 import { UploadZone } from "./components/UploadZone";
 import { Waveform } from "./components/Waveform";
 import {
@@ -189,10 +190,13 @@ function App() {
             </span>
             <span>musiceditor</span>
           </a>
-          <span className="privacy-badge">
-            <ShieldCheck size={15} />
-            100 % lokal im Browser
-          </span>
+          <div className="header-actions">
+            <UpdateControl />
+            <span className="privacy-badge">
+              <ShieldCheck size={15} />
+              100 % lokal im Browser
+            </span>
+          </div>
         </div>
       </header>
 

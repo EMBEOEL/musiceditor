@@ -76,6 +76,8 @@ fieldset:disabled {
 }
 
 .site-header {
+  position: relative;
+  z-index: 10;
   border-bottom: 1px solid rgb(255 255 255 / 6%);
   background: rgb(11 11 16 / 78%);
   backdrop-filter: blur(16px);
@@ -132,6 +134,125 @@ fieldset:disabled {
 
 .privacy-badge svg {
   color: var(--accent);
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.update-control {
+  position: relative;
+}
+
+.update-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 11px;
+  color: #c4c0ce;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 2%);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.update-button:hover:not(:disabled),
+.update-button.has-update {
+  color: var(--accent);
+  border-color: rgb(200 245 95 / 35%);
+  background: rgb(200 245 95 / 6%);
+}
+
+.update-button:disabled {
+  opacity: 0.65;
+}
+
+.update-panel {
+  position: absolute;
+  top: calc(100% + 14px);
+  right: 0;
+  z-index: 20;
+  width: min(400px, calc(100vw - 32px));
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding: 17px;
+  border: 1px solid #3a3547;
+  border-radius: 13px;
+  background: #1a1a23;
+  box-shadow: 0 18px 50px rgb(0 0 0 / 45%);
+}
+
+.update-panel-icon {
+  margin-top: 2px;
+  color: var(--accent);
+}
+
+.update-error .update-panel-icon {
+  color: #ffb4b4;
+}
+
+.update-panel-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-right: 18px;
+}
+
+.update-panel-copy strong {
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.update-panel-copy span {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.update-panel-link {
+  grid-column: 1 / -1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 12px;
+  color: var(--accent-dark);
+  border-radius: 8px;
+  background: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.update-panel-link:hover {
+  background: #dcff8d;
+}
+
+.update-close {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 27px;
+  height: 27px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: var(--muted);
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.update-close:hover {
+  color: var(--text);
+  background: rgb(255 255 255 / 6%);
 }
 
 .main-content {
@@ -932,13 +1053,16 @@ fieldset:disabled {
   }
 
   .privacy-badge {
-    padding: 7px;
-    font-size: 0;
+    display: none;
   }
 
-  .privacy-badge svg {
-    width: 17px;
-    height: 17px;
+  .header-actions {
+    gap: 7px;
+  }
+
+  .update-button {
+    padding: 7px 9px;
+    font-size: 11px;
   }
 
   .hero,
