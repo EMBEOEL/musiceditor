@@ -22,7 +22,7 @@ Die Desktop-Version ist für **64-Bit-Debian und Ubuntu (x86_64)** als installie
 1. Lade die Datei mit der Endung `.deb` herunter.
 2. Öffne sie per Doppelklick und bestätige die Installation. Alternativ geht im Terminal:
    ```bash
-   sudo apt install ./Musiceditor-0.1.0-amd64.deb
+   sudo apt install ./Musiceditor-0.1.1-amd64.deb
    ```
 3. Starte **Musiceditor** über das Anwendungsmenü.
 
