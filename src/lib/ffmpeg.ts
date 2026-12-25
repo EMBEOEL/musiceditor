@@ -7,6 +7,7 @@ import {
   replaceFileExtension,
 } from "./audio";
 import type { AudioSettings } from "./audio";
+import { probeBrowserDuration } from "./media";
 
 let ffmpegInstance: FFmpeg | null = null;
 let loadingPromise: Promise<FFmpeg> | null = null;
@@ -49,6 +50,11 @@ function safeExtension(fileName: string): string {
 }
 
 export async function probeAudioDuration(file: File): Promise<number> {
+  const browserDuration = await probeBrowserDuration(file);
+  if (browserDuration !== null) {
+    return browserDuration;
+  }
+
   const instance = await loadFFmpeg();
   const id = crypto.randomUUID();
   const inputName = `probe-${id}.${safeExtension(file.name)}`;
