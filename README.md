@@ -12,6 +12,8 @@ Eine clientseitige Web-App zum Laden, Schneiden, Anpassen und Konvertieren von A
 - Hintergrundrauschen mit `afftdn` reduzieren
 - Vorhandene Übersteuerung mit `adeclip` korrigieren
 - Original-Vorschau und Wellenform, sofern die Wiedergabe-Engine das Format dekodieren kann
+- Effekt-Vorschau mit eigenem Player
+- Speichern der bearbeiteten Datei ohne erneutes Rendern nach der Vorschau
 - Lokaler Download der bearbeiteten Datei
 - Update-Prüfung über GitHub Releases mit direktem Download-Link
 
@@ -23,6 +25,10 @@ Ziehe in der Wellenform mit gedrückter Maustaste von einem Start- zu einem Endp
 
 **Rauschunterdrückung** und **Übersteuerung reduzieren** sind standardmäßig ausgeschaltet. Für eine schonende Bearbeitung zunächst niedrige Werte wählen und das Ergebnis anhören. Starke Filter können auch gewünschte Klangbestandteile verändern; bereits stark verzerrte Aufnahmen lassen sich nicht immer vollständig retten.
 
+### Vorschau und Speichern
+
+**Effekt-Vorschau** rendert den gesamten ausgewählten Ausschnitt einmal in der gewählten Ausgabequalität und zeigt einen Player. **Audio speichern** lädt genau dieses Ergebnis herunter, ohne es erneut zu rendern. Ohne vorherige Vorschau rendert der Speicher-Button einmal und lädt anschließend direkt. Nach jeder Einstellungsänderung wird das bisherige Ergebnis verworfen. Die Originaldatei bleibt unverändert; gespeichert wird eine neue Audiodatei.
+
 ## Installation unter Debian oder Ubuntu
 
 Die Desktop-Version ist für **64-Bit-Debian und Ubuntu (x86_64)** als installierbares `deb`-Paket konfiguriert.
@@ -30,7 +36,7 @@ Die Desktop-Version ist für **64-Bit-Debian und Ubuntu (x86_64)** als installie
 1. Lade die Datei mit der Endung `.deb` herunter.
 2. Öffne sie per Doppelklick und bestätige die Installation. Alternativ geht im Terminal:
    ```bash
-   sudo apt install ./Musiceditor-0.2.0-amd64.deb
+   sudo apt install ./Musiceditor-0.3.0-amd64.deb
    ```
 3. Starte **Musiceditor** über das Anwendungsmenü.
 
@@ -46,7 +52,7 @@ Der Workflow **Build Debian package** unter **Actions** kann manuell gestartet w
 
 ### Dauerhaftes Release veröffentlichen
 
-Für eine neue Version wird zuerst die `version` in `package.json` erhöht und diese Änderung gemergt. Danach wird derselbe Workflow manuell gestartet und **publish_release** aktiviert. Als `release_tag` wird beispielsweise `v0.2.0` eingetragen; das Feld darf auch leer bleiben, dann wird die aktuelle Paketversion mit einem führenden `v` verwendet. Der Tag muss zur Paketversion passen.
+Für eine neue Version wird zuerst die `version` in `package.json` erhöht und diese Änderung gemergt. Danach wird derselbe Workflow manuell gestartet und **publish_release** aktiviert. Als `release_tag` wird beispielsweise `v0.3.0` eingetragen; das Feld darf auch leer bleiben, dann wird die aktuelle Paketversion mit einem führenden `v` verwendet. Der Tag muss zur Paketversion passen.
 
 Nur mit aktiviertem **publish_release** erstellt ein zweiter Job ein dauerhaftes GitHub Release mit der `.deb`-Datei. Der normale Build veröffentlicht weiterhin nichts.
 

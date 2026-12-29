@@ -27,10 +27,12 @@ import {
   validateAudioSettings,
 } from "./lib/audio";
 import type { AudioSettings, OutputFormat } from "./lib/audio";
+import { downloadBlob } from "./lib/download";
 import { convertAudio, probeAudioDuration } from "./lib/ffmpeg";
 import type { ConversionResult } from "./lib/ffmpeg";
 
 type EditorStatus = "idle" | "analyzing" | "ready" | "processing";
+type RenderPurpose = "preview" | "save";
 
 function App() {
   const [file, setFile] = useState<File | null>(null);
@@ -47,6 +49,7 @@ function App() {
   const [bitrate, setBitrate] = useState(192);
   const [status, setStatus] = useState<EditorStatus>("idle");
   const [progress, setProgress] = useState(0);
+  const [renderPurpose, setRenderPurpose] = useState<RenderPurpose | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ConversionResult | null>(null);
   const [resultUrl, setResultUrl] = useState<string | null>(null);
@@ -93,6 +96,7 @@ function App() {
   useEffect(() => {
     setResult(null);
     setProgress(0);
+    setRenderPurpose(null);
   }, [
     start,
     end,
@@ -124,6 +128,7 @@ function App() {
     setDeclip(0);
     setResult(null);
     setProgress(0);
+    setRenderPurpose(null);
     setError(null);
     setStatus("analyzing");
 
@@ -162,6 +167,7 @@ function App() {
     setDeclip(0);
     setResult(null);
     setProgress(0);
+    setRenderPurpose(null);
     setError(null);
     setStatus("idle");
   }
@@ -179,7 +185,7 @@ function App() {
     setBitrate(getOutputFormat(nextFormat).defaultBitrate);
   }
 
-  async function handleConvert() {
+  async function renderAudio(purpose: RenderPurpose) {
     if (!file || status !== "ready") {
       return;
     }
@@ -189,6 +195,7 @@ function App() {
       return;
     }
 
+    setRenderPurpose(purpose);
     setStatus("processing");
     setError(null);
     setResult(null);
@@ -197,13 +204,31 @@ function App() {
       const converted = await convertAudio(file, settings, setProgress);
       setResult(converted);
       setStatus("ready");
+      setRenderPurpose(null);
+      if (purpose === "save") {
+        downloadBlob(converted.blob, converted.fileName);
+      }
     } catch {
       setStatus("ready");
       setProgress(0);
+      setRenderPurpose(null);
       setError(
-        "Die Konvertierung ist fehlgeschlagen. Prüfe die Einstellungen und das Ausgangsformat, oder versuche es mit einer aktuellen Browser-Version.",
+        purpose === "preview"
+          ? "Die Effekt-Vorschau konnte nicht erstellt werden. Prüfe die Einstellungen oder versuche es mit einer aktuellen Browser-Version."
+          : "Das Audio konnte nicht gespeichert werden. Prüfe die Einstellungen oder versuche es erneut.",
       );
     }
+  }
+
+  async function handleSave() {
+    if (status !== "ready") {
+      return;
+    }
+    if (result) {
+      downloadBlob(result.blob, result.fileName);
+      return;
+    }
+    await renderAudio("save");
   }
 
   return (
@@ -599,30 +624,63 @@ function App() {
                     <p className="settings-error">{settingsError}</p>
                   )}
 
-                  <button
-                    type="button"
-                    className="primary-button convert-button"
-                    onClick={handleConvert}
-                    disabled={
-                      status !== "ready" || duration <= 0 || !!settingsError
-                    }
-                  >
-                    {status === "processing" ? (
-                      <LoaderCircle className="spin" size={19} />
-                    ) : (
-                      <AudioLines size={19} />
-                    )}
-                    {status === "processing"
-                      ? "Wird konvertiert …"
-                      : "Audio konvertieren"}
-                  </button>
+                  <div className="export-actions">
+                    <button
+                      type="button"
+                      className="secondary-button preview-button"
+                      onClick={() => void renderAudio("preview")}
+                      disabled={
+                        status !== "ready" ||
+                        duration <= 0 ||
+                        !!settingsError ||
+                        !!result
+                      }
+                    >
+                      {status === "processing" &&
+                      renderPurpose === "preview" ? (
+                        <LoaderCircle className="spin" size={19} />
+                      ) : (
+                        <AudioLines size={19} />
+                      )}
+                      {status === "processing" &&
+                      renderPurpose === "preview"
+                        ? "Vorschau wird erstellt …"
+                        : result
+                          ? "Vorschau bereit"
+                          : "Effekt-Vorschau"}
+                    </button>
+
+                    <button
+                      type="button"
+                      className="primary-button convert-button"
+                      onClick={() => void handleSave()}
+                      disabled={
+                        status !== "ready" || duration <= 0 || !!settingsError
+                      }
+                    >
+                      {status === "processing" && renderPurpose === "save" ? (
+                        <LoaderCircle className="spin" size={19} />
+                      ) : (
+                        <Download size={19} />
+                      )}
+                      {status === "processing" && renderPurpose === "save"
+                        ? "Wird gespeichert …"
+                        : "Audio speichern"}
+                    </button>
+                  </div>
+
+                  <div className="field-hint export-hint">
+                    {result
+                      ? "Vorschau und Speichern verwenden dasselbe Audio – kein erneutes Rendern."
+                      : "Bei der ersten Vorschau oder beim Speichern wird das Audio einmal gerendert."}
+                  </div>
 
                   {status === "processing" && (
                     <div className="progress-group" role="status">
                       <div
                         className="progress-track"
                         role="progressbar"
-                        aria-label="Konvertierungsfortschritt"
+                        aria-label="Audio-Verarbeitung"
                         aria-valuemin={0}
                         aria-valuemax={100}
                         aria-valuenow={Math.round(progress)}
@@ -635,22 +693,24 @@ function App() {
 
                   {result && resultUrl && (
                     <div className="result-card" role="status">
-                      <CheckCircle2 size={23} />
-                      <div>
-                        <strong>Dein Audio ist bereit</strong>
-                        <span>
-                          {result.fileName} · {formatBytes(result.blob.size)}
-                        </span>
+                      <div className="result-summary">
+                        <CheckCircle2 size={23} />
+                        <div>
+                          <strong>Dein bearbeitetes Audio ist bereit</strong>
+                          <span>
+                            {result.fileName} · {formatBytes(result.blob.size)}
+                          </span>
+                        </div>
                       </div>
-                      <a
-                        className="download-button"
-                        href={resultUrl}
-                        download={result.fileName}
-                        aria-label={`${result.fileName} herunterladen`}
-                        title="Herunterladen"
+                      <audio
+                        className="result-audio"
+                        controls
+                        preload="metadata"
+                        src={resultUrl}
+                        aria-label="Effekt-Vorschau"
                       >
-                        <Download size={20} />
-                      </a>
+                        Dein Browser unterstützt keine Audio-Wiedergabe.
+                      </audio>
                     </div>
                   )}
                 </fieldset>
