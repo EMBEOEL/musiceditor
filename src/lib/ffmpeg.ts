@@ -107,8 +107,16 @@ export async function convertAudio(
       onProgress(Math.min(95, Math.max(5, event.progress * 100)));
     }
   };
+  const logMessages: string[] = [];
+  const handleLog = (event: { message: string }) => {
+    logMessages.push(event.message);
+    if (logMessages.length > 40) {
+      logMessages.shift();
+    }
+  };
 
   instance.on("progress", handleProgress);
+  instance.on("log", handleLog);
   try {
     onProgress(3);
     await instance.writeFile(inputName, new Uint8Array(await file.arrayBuffer()));
@@ -129,7 +137,10 @@ export async function convertAudio(
 
     const exitCode = await instance.exec(args);
     if (exitCode !== 0) {
-      throw new Error("FFmpeg konnte die Audiodatei nicht konvertieren.");
+      const details = logMessages.slice(-5).join(" | ");
+      throw new Error(
+        `FFmpeg konnte die Audiodatei nicht konvertieren (Code ${exitCode}).${details ? ` Details: ${details}` : ""}`,
+      );
     }
     const data = await instance.readFile(outputName);
     if (typeof data === "string") {
@@ -147,6 +158,7 @@ export async function convertAudio(
     };
   } finally {
     instance.off("progress", handleProgress);
+    instance.off("log", handleLog);
     await Promise.all([
       deleteIfExists(instance, inputName),
       deleteIfExists(instance, outputName),

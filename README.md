@@ -36,7 +36,7 @@ Die Desktop-Version ist für **64-Bit-Debian und Ubuntu (x86_64)** als installie
 1. Lade die Datei mit der Endung `.deb` herunter.
 2. Öffne sie per Doppelklick und bestätige die Installation. Alternativ geht im Terminal:
    ```bash
-   sudo apt install ./Musiceditor-0.3.0-amd64.deb
+   sudo apt install ./Musiceditor-0.3.1-amd64.deb
    ```
 3. Starte **Musiceditor** über das Anwendungsmenü.
 
@@ -52,7 +52,7 @@ Der Workflow **Build Debian package** unter **Actions** kann manuell gestartet w
 
 ### Dauerhaftes Release veröffentlichen
 
-Für eine neue Version wird zuerst die `version` in `package.json` erhöht und diese Änderung gemergt. Danach wird derselbe Workflow manuell gestartet und **publish_release** aktiviert. Als `release_tag` wird beispielsweise `v0.3.0` eingetragen; das Feld darf auch leer bleiben, dann wird die aktuelle Paketversion mit einem führenden `v` verwendet. Der Tag muss zur Paketversion passen.
+Für eine neue Version wird zuerst die `version` in `package.json` erhöht und diese Änderung gemergt. Danach wird derselbe Workflow manuell gestartet und **publish_release** aktiviert. Als `release_tag` wird beispielsweise `v0.3.1` eingetragen; das Feld darf auch leer bleiben, dann wird die aktuelle Paketversion mit einem führenden `v` verwendet. Der Tag muss zur Paketversion passen.
 
 Nur mit aktiviertem **publish_release** erstellt ein zweiter Job ein dauerhaftes GitHub Release mit der `.deb`-Datei. Der normale Build veröffentlicht weiterhin nichts.
 
