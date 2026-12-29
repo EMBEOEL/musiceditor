@@ -67,6 +67,8 @@ export interface AudioSettings {
   volume: number;
   fadeIn: number;
   fadeOut: number;
+  noiseReduction: number;
+  declip: number;
   format: OutputFormat;
   bitrate: number;
 }
@@ -106,6 +108,8 @@ export function validateAudioSettings(settings: AudioSettings): string | null {
     settings.volume,
     settings.fadeIn,
     settings.fadeOut,
+    settings.noiseReduction,
+    settings.declip,
     settings.bitrate,
   ];
   if (values.some((value) => !Number.isFinite(value))) {
@@ -119,6 +123,12 @@ export function validateAudioSettings(settings: AudioSettings): string | null {
   }
   if (settings.fadeIn < 0 || settings.fadeOut < 0) {
     return "Fade-Zeiten dürfen nicht negativ sein.";
+  }
+  if (settings.noiseReduction < 0 || settings.noiseReduction > 20) {
+    return "Die Rauschunterdrückung muss zwischen 0 und 20 liegen.";
+  }
+  if (settings.declip < 0 || settings.declip > 20) {
+    return "Die Übersteuerungskorrektur muss zwischen 0 und 20 liegen.";
   }
   return null;
 }
@@ -134,8 +144,18 @@ export function buildAudioFilters(settings: AudioSettings): string {
   const filters = [
     `atrim=start=${formatFilterNumber(settings.start)}:end=${formatFilterNumber(settings.end)}`,
     "asetpts=PTS-STARTPTS",
-    `volume=${formatFilterNumber(settings.volume / 100)}`,
   ];
+
+  if (settings.declip > 0) {
+    const threshold = Math.max(1, 21 - settings.declip);
+    filters.push(`adeclip=t=${formatFilterNumber(threshold)}`);
+  }
+  if (settings.noiseReduction > 0) {
+    filters.push(
+      `afftdn=nr=${formatFilterNumber(settings.noiseReduction)}:nf=-50`,
+    );
+  }
+  filters.push(`volume=${formatFilterNumber(settings.volume / 100)}`);
 
   if (fadeIn > 0) {
     filters.push(`afade=t=in:st=0:d=${formatFilterNumber(fadeIn)}`);

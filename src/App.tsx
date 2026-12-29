@@ -41,6 +41,8 @@ function App() {
   const [volume, setVolume] = useState(100);
   const [fadeIn, setFadeIn] = useState(0);
   const [fadeOut, setFadeOut] = useState(0);
+  const [noiseReduction, setNoiseReduction] = useState(0);
+  const [declip, setDeclip] = useState(0);
   const [format, setFormat] = useState<OutputFormat>("mp3");
   const [bitrate, setBitrate] = useState(192);
   const [status, setStatus] = useState<EditorStatus>("idle");
@@ -60,6 +62,8 @@ function App() {
     volume,
     fadeIn,
     fadeOut,
+    noiseReduction,
+    declip,
     format,
     bitrate,
   };
@@ -89,7 +93,17 @@ function App() {
   useEffect(() => {
     setResult(null);
     setProgress(0);
-  }, [start, end, volume, fadeIn, fadeOut, format, bitrate]);
+  }, [
+    start,
+    end,
+    volume,
+    fadeIn,
+    fadeOut,
+    noiseReduction,
+    declip,
+    format,
+    bitrate,
+  ]);
 
   async function openFile(selectedFile: File) {
     const validationError = validateAudioFile(selectedFile);
@@ -106,6 +120,8 @@ function App() {
     setVolume(100);
     setFadeIn(0);
     setFadeOut(0);
+    setNoiseReduction(0);
+    setDeclip(0);
     setResult(null);
     setProgress(0);
     setError(null);
@@ -142,10 +158,20 @@ function App() {
     setVolume(100);
     setFadeIn(0);
     setFadeOut(0);
+    setNoiseReduction(0);
+    setDeclip(0);
     setResult(null);
     setProgress(0);
     setError(null);
     setStatus("idle");
+  }
+
+  function changeSelection(nextStart: number, nextEnd: number) {
+    const nextDuration = Math.max(0, nextEnd - nextStart);
+    setStart(nextStart);
+    setEnd(nextEnd);
+    setFadeIn((value) => Math.min(value, nextDuration));
+    setFadeOut((value) => Math.min(value, nextDuration));
   }
 
   function changeFormat(nextFormat: OutputFormat) {
@@ -299,6 +325,8 @@ function App() {
               duration={duration}
               start={start}
               end={end}
+              disabled={status !== "ready" || duration <= 0}
+              onSelectionChange={changeSelection}
             />
 
             {previewUrl && (
@@ -334,12 +362,13 @@ function App() {
                           step={step}
                           value={Number(start.toFixed(2))}
                           onChange={(event) =>
-                            setStart(
+                            changeSelection(
                               clamp(
                                 event.target.valueAsNumber,
                                 0,
                                 Math.max(0, end - step),
                               ),
+                              end,
                             )
                           }
                         />
@@ -353,7 +382,8 @@ function App() {
                           step={step}
                           value={Number(end.toFixed(2))}
                           onChange={(event) =>
-                            setEnd(
+                            changeSelection(
+                              start,
                               clamp(
                                 event.target.valueAsNumber,
                                 start + step,
@@ -389,6 +419,65 @@ function App() {
                       <span>0 %</span>
                       <span>100 %</span>
                       <span>200 %</span>
+                    </div>
+                  </div>
+
+                  <div className="field-group volume-group">
+                    <div className="label-row">
+                      <label htmlFor="noise-reduction">
+                        Rauschunterdrückung
+                      </label>
+                      <output htmlFor="noise-reduction">
+                        {noiseReduction === 0
+                          ? "Aus"
+                          : `${noiseReduction} / 20`}
+                      </output>
+                    </div>
+                    <input
+                      id="noise-reduction"
+                      type="range"
+                      min="0"
+                      max="20"
+                      step="1"
+                      value={noiseReduction}
+                      onChange={(event) =>
+                        setNoiseReduction(event.target.valueAsNumber)
+                      }
+                    />
+                    <div className="range-labels">
+                      <span>Aus</span>
+                      <span>Sanft</span>
+                      <span>Stark</span>
+                    </div>
+                    <div className="field-hint">
+                      Gegen gleichmäßiges Hintergrundrauschen. Langsam steigern.
+                    </div>
+                  </div>
+
+                  <div className="field-group volume-group">
+                    <div className="label-row">
+                      <label htmlFor="declip">Übersteuerung reduzieren</label>
+                      <output htmlFor="declip">
+                        {declip === 0 ? "Aus" : `${declip} / 20`}
+                      </output>
+                    </div>
+                    <input
+                      id="declip"
+                      type="range"
+                      min="0"
+                      max="20"
+                      step="1"
+                      value={declip}
+                      onChange={(event) => setDeclip(event.target.valueAsNumber)}
+                    />
+                    <div className="range-labels">
+                      <span>Aus</span>
+                      <span>Sanft</span>
+                      <span>Stark</span>
+                    </div>
+                    <div className="field-hint">
+                      Versucht, vorhandene Übersteuerung zu korrigieren. Bei
+                      starker Verzerrung langsam steigern.
                     </div>
                   </div>
 

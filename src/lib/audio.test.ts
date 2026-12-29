@@ -18,6 +18,8 @@ const settings: AudioSettings = {
   volume: 80,
   fadeIn: 2,
   fadeOut: 3,
+  noiseReduction: 0,
+  declip: 0,
   format: "mp3",
   bitrate: 192,
 };
@@ -68,6 +70,29 @@ describe("audio settings", () => {
     );
   });
 
+  it("adds denoising and declipping before volume and fades", () => {
+    expect(
+      buildAudioFilters({
+        ...settings,
+        noiseReduction: 12,
+        declip: 10,
+        fadeIn: 0,
+        fadeOut: 0,
+      }),
+    ).toBe(
+      "atrim=start=5:end=15,asetpts=PTS-STARTPTS,adeclip=t=11,afftdn=nr=12:nf=-50,volume=0.8",
+    );
+  });
+
+  it("maps higher declip strength to more aggressive detection", () => {
+    expect(
+      buildAudioFilters({ ...settings, declip: 1 }),
+    ).toContain("adeclip=t=20");
+    expect(
+      buildAudioFilters({ ...settings, declip: 20 }),
+    ).toContain("adeclip=t=1");
+  });
+
   it("limits fades to the selected duration", () => {
     expect(
       buildAudioFilters({
@@ -89,6 +114,12 @@ describe("audio settings", () => {
     ).toMatch("hinter dem Start");
     expect(validateAudioSettings({ ...settings, volume: 201 })).toMatch(
       "zwischen 0 und 200",
+    );
+    expect(
+      validateAudioSettings({ ...settings, noiseReduction: 21 }),
+    ).toMatch("zwischen 0 und 20");
+    expect(validateAudioSettings({ ...settings, declip: 21 })).toMatch(
+      "zwischen 0 und 20",
     );
   });
 

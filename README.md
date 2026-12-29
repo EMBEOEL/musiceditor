@@ -6,14 +6,22 @@ Eine clientseitige Web-App zum Laden, Schneiden, Anpassen und Konvertieren von A
 
 - Laden von MP3, WAV, FLAC, OGG, M4A, AAC, OPUS, WMA und AIFF
 - Konvertieren nach MP3, WAV, FLAC, OGG und M4A
-- Start und Ende des Ausschnitts festlegen
+- Start und Ende des Ausschnitts per Zahlenfeld oder Mausziehen in der Wellenform festlegen
 - Lautstärke zwischen 0 und 200 Prozent anpassen
 - Fade-in und Fade-out setzen
+- Hintergrundrauschen mit `afftdn` reduzieren
+- Vorhandene Übersteuerung mit `adeclip` korrigieren
 - Original-Vorschau und Wellenform, sofern die Wiedergabe-Engine das Format dekodieren kann
 - Lokaler Download der bearbeiteten Datei
 - Update-Prüfung über GitHub Releases mit direktem Download-Link
 
 Die maximale Dateigröße beträgt 250 MB. Für die Verarbeitung wird eine aktuelle Laufzeit mit WebAssembly- und Web-Worker-Unterstützung benötigt.
+
+### Ausschnitt und Filter
+
+Ziehe in der Wellenform mit gedrückter Maustaste von einem Start- zu einem Endpunkt. Die Auswahl funktioniert in beide Richtungen; ein einfacher Klick ohne Ziehen verändert sie nicht. Die Zahlenfelder für Start und Ende bleiben verfügbar.
+
+**Rauschunterdrückung** und **Übersteuerung reduzieren** sind standardmäßig ausgeschaltet. Für eine schonende Bearbeitung zunächst niedrige Werte wählen und das Ergebnis anhören. Starke Filter können auch gewünschte Klangbestandteile verändern; bereits stark verzerrte Aufnahmen lassen sich nicht immer vollständig retten.
 
 ## Installation unter Debian oder Ubuntu
 
@@ -22,7 +30,7 @@ Die Desktop-Version ist für **64-Bit-Debian und Ubuntu (x86_64)** als installie
 1. Lade die Datei mit der Endung `.deb` herunter.
 2. Öffne sie per Doppelklick und bestätige die Installation. Alternativ geht im Terminal:
    ```bash
-   sudo apt install ./Musiceditor-0.1.1-amd64.deb
+   sudo apt install ./Musiceditor-0.2.0-amd64.deb
    ```
 3. Starte **Musiceditor** über das Anwendungsmenü.
 
