@@ -28,6 +28,7 @@ import {
 } from "./lib/audio";
 import type { AudioSettings, OutputFormat } from "./lib/audio";
 import { downloadBlob } from "./lib/download";
+import { getErrorDetails } from "./lib/errors";
 import { convertAudio, probeAudioDuration } from "./lib/ffmpeg";
 import type { ConversionResult } from "./lib/ffmpeg";
 
@@ -208,15 +209,15 @@ function App() {
       if (purpose === "save") {
         downloadBlob(converted.blob, converted.fileName);
       }
-    } catch {
+    } catch (cause) {
       setStatus("ready");
       setProgress(0);
       setRenderPurpose(null);
-      setError(
+      const message =
         purpose === "preview"
-          ? "Die Effekt-Vorschau konnte nicht erstellt werden. Prüfe die Einstellungen oder versuche es mit einer aktuellen Browser-Version."
-          : "Das Audio konnte nicht gespeichert werden. Prüfe die Einstellungen oder versuche es erneut.",
-      );
+          ? "Die Effekt-Vorschau konnte nicht erstellt werden."
+          : "Das Audio konnte nicht gespeichert werden.";
+      setError(`${message} Details: ${getErrorDetails(cause)}`);
     }
   }
 

@@ -165,6 +165,9 @@ export function Waveform({
         <div
           ref={waveformRef}
           className={`waveform${disabled ? " is-disabled" : ""}`}
+          style={{
+            gridTemplateColumns: `repeat(${peaks.length}, minmax(0, 1fr))`,
+          }}
           role="img"
           aria-label={`Wellenform. Auswahl ${formatTime(displayed.start)} bis ${formatTime(displayed.end)}. Mit der Maus ziehen, um den Ausschnitt zu ändern.`}
           onPointerDown={handlePointerDown}
