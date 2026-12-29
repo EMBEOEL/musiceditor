@@ -570,6 +570,14 @@ fieldset:disabled {
   align-items: center;
   gap: 3px;
   overflow: hidden;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+
+.waveform.is-disabled {
+  cursor: default;
+  opacity: 0.65;
 }
 
 .wave-bar {
